@@ -514,6 +514,21 @@ struct ContentView: View {
 
     // MARK: - Hover Management
 
+    private func isMouseOverClosedNotch() -> Bool {
+        guard let screenFrame = getScreenFrame(coordinator.selectedScreenUUID) ?? NSScreen.main?.frame else {
+            return true
+        }
+        let width = computedChinWidth + 16
+        let height = max(vm.effectiveClosedNotchHeight, 24) + 8
+        let closedRect = CGRect(
+            x: screenFrame.midX - width / 2,
+            y: screenFrame.maxY - height,
+            width: width,
+            height: height
+        )
+        return closedRect.contains(NSEvent.mouseLocation)
+    }
+
     private func isMouseOverSettingsWindow() -> Bool {
         guard let settingsWindow = SettingsWindowController.shared.window,
               settingsWindow.isVisible else { return false }
@@ -536,6 +551,7 @@ struct ContentView: View {
             guard vm.notchState == .closed,
                   !coordinator.sneakPeek.show,
                   Defaults[.openNotchOnHover],
+                  isMouseOverClosedNotch(),
                   !isMouseOverSettingsWindow() else { return }
             
             hoverTask = Task {
