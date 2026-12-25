@@ -25,6 +25,9 @@ struct ContentView: View {
     @ObservedObject var volumeManager = VolumeManager.shared
     @State private var hoverTask: Task<Void, Never>?
     @State private var isHovering: Bool = false
+    @State private var isPointerInWindow: Bool = false
+    @State private var globalMouseMonitor: Any?
+    @State private var localMouseMonitor: Any?
     @State private var anyDropDebounceTask: Task<Void, Never>?
 
     @State private var gestureProgress: CGFloat = .zero
@@ -131,7 +134,7 @@ struct ContentView: View {
                     }
                     .contentShape(Rectangle())
                     .onHover { hovering in
-                        handleHover(hovering)
+                        handleWindowHover(hovering)
                     }
                     .onTapGesture {
                         doOpen()
@@ -163,7 +166,9 @@ struct ContentView: View {
                         }
                     }
                     .onChange(of: vm.notchState) { _, newState in
-                        if newState == .closed && isHovering {
+                        if newState == .open {
+                            stopPointerMonitor()
+                        } else if isHovering {
                             withAnimation {
                                 isHovering = false
                             }
@@ -513,6 +518,86 @@ struct ContentView: View {
     }
 
     // MARK: - Hover Management
+
+    private func isMouseOverClosedNotch() -> Bool {
+        guard let screenFrame = getScreenFrame(coordinator.selectedScreenUUID) ?? NSScreen.main?.frame else {
+            return true
+        }
+        let width = computedChinWidth + 16
+        let height = max(vm.effectiveClosedNotchHeight, 24) + 6
+        let closedRect = CGRect(
+            x: screenFrame.midX - width / 2,
+            y: screenFrame.maxY - height,
+            width: width,
+            height: height
+        )
+        return closedRect.contains(NSEvent.mouseLocation)
+    }
+
+    private func isMouseOverSettingsWindow() -> Bool {
+        guard let settingsWindow = SettingsWindowController.shared.window,
+              settingsWindow.isVisible else { return false }
+        return settingsWindow.frame.contains(NSEvent.mouseLocation)
+    }
+
+    private func handleWindowHover(_ hovering: Bool) {
+        isPointerInWindow = hovering
+        if hovering {
+            if vm.notchState == .open {
+                stopPointerMonitor()
+                handleHover(true)
+            } else if isMouseOverClosedNotch() && !isMouseOverSettingsWindow() {
+                stopPointerMonitor()
+                handleHover(true)
+            } else {
+                startPointerMonitor()
+            }
+        } else {
+            stopPointerMonitor()
+            handleHover(false)
+        }
+    }
+
+    private func startPointerMonitor() {
+        guard globalMouseMonitor == nil && localMouseMonitor == nil else { return }
+
+        globalMouseMonitor = NSEvent.addGlobalMonitorForEvents(matching: .mouseMoved) { _ in
+            Task { @MainActor in
+                self.evaluatePointerInClosedNotch()
+            }
+        }
+
+        localMouseMonitor = NSEvent.addLocalMonitorForEvents(matching: .mouseMoved) { event in
+            Task { @MainActor in
+                self.evaluatePointerInClosedNotch()
+            }
+            return event
+        }
+    }
+
+    private func stopPointerMonitor() {
+        if let globalMouseMonitor {
+            NSEvent.removeMonitor(globalMouseMonitor)
+            self.globalMouseMonitor = nil
+        }
+        if let localMouseMonitor {
+            NSEvent.removeMonitor(localMouseMonitor)
+            self.localMouseMonitor = nil
+        }
+    }
+
+    private func evaluatePointerInClosedNotch() {
+        guard isPointerInWindow, vm.notchState == .closed else {
+            stopPointerMonitor()
+            return
+        }
+        let insideClosedNotch = isMouseOverClosedNotch() && !isMouseOverSettingsWindow()
+        if insideClosedNotch && !isHovering {
+            handleHover(true)
+        } else if !insideClosedNotch && isHovering {
+            handleHover(false)
+        }
+    }
 
     private func handleHover(_ hovering: Bool) {
         if coordinator.firstLaunch { return }
