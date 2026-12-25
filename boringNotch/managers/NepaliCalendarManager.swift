@@ -49,7 +49,8 @@ final class NepaliCalendarManager: ObservableObject {
         let formattedDate = bsDate.long(weekday: true, year: true, pad: false, lang: .nepali)
         let monthName = bsDate.format("MMMM", lang: .nepali)
         let yearString = bsDate.format("yyyy", lang: .nepali)
-        let dayString = bsDate.format("d", lang: .nepali)
+        let paddedDay = bsDate.format("dd", lang: .nepali)
+        let dayString = paddedDay.hasPrefix("०") ? String(paddedDay.dropFirst()) : paddedDay
         let shortWeekday = shortNepaliWeekday(bsDate.weekday)
 
         let tithi = patroInfo.tithi?.nepali
