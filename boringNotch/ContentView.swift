@@ -130,23 +130,8 @@ struct ContentView: View {
                             .animation(.smooth, value: gestureProgress)
                     }
                     .contentShape(Rectangle())
-                    .onContinuousHover { phase in
-                        switch phase {
-                        case .active:
-                            if vm.notchState == .closed {
-                                if isMouseOverClosedNotch() && !isMouseOverSettingsWindow() {
-                                    if !isHovering {
-                                        handleHover(true)
-                                    }
-                                } else if isHovering {
-                                    handleHover(false)
-                                }
-                            } else if !isHovering {
-                                handleHover(true)
-                            }
-                        case .ended:
-                            handleHover(false)
-                        }
+                    .onHover { hovering in
+                        handleHover(hovering)
                     }
                     .onTapGesture {
                         doOpen()
@@ -529,21 +514,6 @@ struct ContentView: View {
 
     // MARK: - Hover Management
 
-    private func isMouseOverClosedNotch() -> Bool {
-        guard let screenFrame = getScreenFrame(coordinator.selectedScreenUUID) ?? NSScreen.main?.frame else {
-            return true
-        }
-        let width = computedChinWidth + 24
-        let height = max(vm.effectiveClosedNotchHeight, 24) + 6
-        let closedRect = CGRect(
-            x: screenFrame.midX - width / 2,
-            y: screenFrame.maxY - height,
-            width: width,
-            height: height
-        )
-        return closedRect.contains(NSEvent.mouseLocation)
-    }
-
     private func isMouseOverSettingsWindow() -> Bool {
         guard let settingsWindow = SettingsWindowController.shared.window,
               settingsWindow.isVisible else { return false }
@@ -555,8 +525,8 @@ struct ContentView: View {
         hoverTask?.cancel()
         
         if hovering {
-            if vm.notchState == .closed {
-                guard isMouseOverClosedNotch(), !isMouseOverSettingsWindow() else { return }
+            if vm.notchState == .closed && isMouseOverSettingsWindow() {
+                return
             }
 
             withAnimation(animationSpring) {
