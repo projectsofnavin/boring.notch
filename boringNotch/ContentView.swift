@@ -523,8 +523,8 @@ struct ContentView: View {
         guard let screenFrame = getScreenFrame(coordinator.selectedScreenUUID) ?? NSScreen.main?.frame else {
             return true
         }
-        let width = computedChinWidth + 16
-        let height = max(vm.effectiveClosedNotchHeight, 24) + 6
+        let width = computedChinWidth
+        let height = max(vm.effectiveClosedNotchHeight, 24)
         let closedRect = CGRect(
             x: screenFrame.midX - width / 2,
             y: screenFrame.maxY - height,
@@ -546,7 +546,7 @@ struct ContentView: View {
             if vm.notchState == .open {
                 stopPointerMonitor()
                 handleHover(true)
-            } else if isMouseOverClosedNotch() && !isMouseOverSettingsWindow() {
+            } else if NSEvent.pressedMouseButtons == 0 && isMouseOverClosedNotch() && !isMouseOverSettingsWindow() {
                 stopPointerMonitor()
                 handleHover(true)
             } else {
@@ -591,7 +591,7 @@ struct ContentView: View {
             stopPointerMonitor()
             return
         }
-        let insideClosedNotch = isMouseOverClosedNotch() && !isMouseOverSettingsWindow()
+        let insideClosedNotch = NSEvent.pressedMouseButtons == 0 && isMouseOverClosedNotch() && !isMouseOverSettingsWindow()
         if insideClosedNotch && !isHovering {
             handleHover(true)
         } else if !insideClosedNotch && isHovering {
