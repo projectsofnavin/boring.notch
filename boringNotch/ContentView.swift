@@ -540,6 +540,10 @@ struct ContentView: View {
         hoverTask?.cancel()
         
         if hovering {
+            if vm.notchState == .closed {
+                guard isMouseOverClosedNotch(), !isMouseOverSettingsWindow() else { return }
+            }
+
             withAnimation(animationSpring) {
                 isHovering = true
             }
@@ -550,9 +554,7 @@ struct ContentView: View {
             
             guard vm.notchState == .closed,
                   !coordinator.sneakPeek.show,
-                  Defaults[.openNotchOnHover],
-                  isMouseOverClosedNotch(),
-                  !isMouseOverSettingsWindow() else { return }
+                  Defaults[.openNotchOnHover] else { return }
             
             hoverTask = Task {
                 try? await Task.sleep(for: .seconds(Defaults[.minimumHoverDuration]))
