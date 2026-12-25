@@ -510,6 +510,12 @@ struct ContentView: View {
 
     // MARK: - Hover Management
 
+    private func isMouseOverSettingsWindow() -> Bool {
+        guard let settingsWindow = SettingsWindowController.shared.window,
+              settingsWindow.isVisible else { return false }
+        return settingsWindow.frame.contains(NSEvent.mouseLocation)
+    }
+
     private func handleHover(_ hovering: Bool) {
         if coordinator.firstLaunch { return }
         hoverTask?.cancel()
@@ -525,7 +531,8 @@ struct ContentView: View {
             
             guard vm.notchState == .closed,
                   !coordinator.sneakPeek.show,
-                  Defaults[.openNotchOnHover] else { return }
+                  Defaults[.openNotchOnHover],
+                  !isMouseOverSettingsWindow() else { return }
             
             hoverTask = Task {
                 try? await Task.sleep(for: .seconds(Defaults[.minimumHoverDuration]))
