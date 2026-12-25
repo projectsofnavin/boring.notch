@@ -514,21 +514,11 @@ struct ContentView: View {
 
     // MARK: - Hover Management
 
-    private func isMouseOverSettingsWindow() -> Bool {
-        guard let settingsWindow = SettingsWindowController.shared.window,
-              settingsWindow.isVisible else { return false }
-        return settingsWindow.frame.contains(NSEvent.mouseLocation)
-    }
-
     private func handleHover(_ hovering: Bool) {
         if coordinator.firstLaunch { return }
         hoverTask?.cancel()
         
         if hovering {
-            if vm.notchState == .closed && isMouseOverSettingsWindow() {
-                return
-            }
-
             withAnimation(animationSpring) {
                 isHovering = true
             }
