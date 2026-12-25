@@ -130,8 +130,23 @@ struct ContentView: View {
                             .animation(.smooth, value: gestureProgress)
                     }
                     .contentShape(Rectangle())
-                    .onHover { hovering in
-                        handleHover(hovering)
+                    .onContinuousHover { phase in
+                        switch phase {
+                        case .active:
+                            if vm.notchState == .closed {
+                                if isMouseOverClosedNotch() && !isMouseOverSettingsWindow() {
+                                    if !isHovering {
+                                        handleHover(true)
+                                    }
+                                } else if isHovering {
+                                    handleHover(false)
+                                }
+                            } else if !isHovering {
+                                handleHover(true)
+                            }
+                        case .ended:
+                            handleHover(false)
+                        }
                     }
                     .onTapGesture {
                         doOpen()
@@ -518,8 +533,8 @@ struct ContentView: View {
         guard let screenFrame = getScreenFrame(coordinator.selectedScreenUUID) ?? NSScreen.main?.frame else {
             return true
         }
-        let width = computedChinWidth + 16
-        let height = max(vm.effectiveClosedNotchHeight, 24) + 8
+        let width = computedChinWidth + 24
+        let height = max(vm.effectiveClosedNotchHeight, 24) + 6
         let closedRect = CGRect(
             x: screenFrame.midX - width / 2,
             y: screenFrame.maxY - height,
